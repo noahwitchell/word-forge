@@ -95,13 +95,20 @@ function rankOf(p) { let r = RANKS[0][0]; for (const [n, t] of RANKS) if (p >= t
 function say(text, kind, ms = 1300) { msg = {text, kind}; clearTimeout(msgTimer); msgTimer = setTimeout(() => { msg = null; renderEntry(); }, ms); renderEntry(); }
 function shake() { const e = $app.querySelector('.entry'); if (!e) return; e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
 
+// Taps update the tiles in place (no rebuild), so a fast second tap never lands on a button that was just replaced.
+function syncDock() {
+  const c = S.cur, tiles = $app.querySelectorAll('.tile');
+  if (tiles.length !== c.letters.length) return renderDock();
+  tiles.forEach((b, i) => { const ch = c.letters[i]; if (b.textContent !== ch) { b.textContent = ch; b.setAttribute('aria-label', ch); } b.classList.toggle('used', typed.includes(i)); });
+  renderEntry();
+}
 function tap(i) {
   if (S.cur.done || typed.includes(i)) return;
-  if (hinting) { hinting = false; render(); }
-  msg = null; typed.push(i); renderDock();
+  if (hinting) { hinting = false; msg = null; typed.push(i); render(); return; }
+  msg = null; typed.push(i); syncDock();
 }
-function back() { typed.pop(); msg = null; renderDock(); }
-function doShuffle() { typed = []; S.cur.letters = shuffled(S.cur.letters); save(); renderDock(); }
+function back() { typed.pop(); msg = null; syncDock(); }
+function doShuffle() { typed = []; S.cur.letters = shuffled(S.cur.letters); save(); syncDock(); }
 function enter() {
   const c = S.cur; if (c.done) return;
   const w = typed.map(i => c.letters[i]).join('');
@@ -245,10 +252,18 @@ function renderDock() {
       ? '<button class="btn ink wide" id="next">Next puzzle</button>'
       : `<button class="btn sq" id="del" aria-label="Delete letter">${ICON.back}</button><button class="btn${hinting ? ' on' : ''}" id="hint" aria-pressed="${hinting}">${ICON.hint}${hinting ? 'Cancel' : 'Hint'}</button><button class="btn sq" id="shuf" aria-label="Shuffle letters">${ICON.shuf}</button><button class="btn ink" id="ent">Enter</button>`}</div>`;
   renderEntry();
-  d.querySelectorAll('.tile').forEach(b => b.onclick = () => tap(+b.dataset.i));
-  const on = (id, f) => { const b = d.querySelector('#' + id); if (b) b.onclick = f; };
-  on('del', back); on('shuf', doShuffle); on('hint', toggleHint); on('ent', enter); on('next', nextGame);
 }
+// Dock buttons fire on touch-down, not on click. A click needs the finger to go down and up on the same element
+// without drifting, and the old dock was rebuilt on every tap, so quick taps got swallowed. One listener on #app
+// survives every re-render. Keyboard activation (Enter/Space on a focused button) still comes through as a click.
+const DOCK = {del: () => back(), shuf: () => doShuffle(), hint: () => toggleHint(), ent: () => enter(), next: () => nextGame()};
+function dockAct(b) { if (b.classList.contains('tile')) tap(+b.dataset.i); else if (DOCK[b.id]) DOCK[b.id](); }
+$app.addEventListener('pointerdown', e => {
+  if (e.button > 0 || sheet) return;
+  const b = e.target.closest('.dock button'); if (!b || b.disabled) return;
+  e.preventDefault(); dockAct(b);
+});
+$app.addEventListener('click', e => { if (e.detail !== 0) return; const b = e.target.closest('.dock button'); if (b && !b.disabled) dockAct(b); });
 
 function seg(name, value, opts) {
   return `<div class="seg" role="group">${opts.map(([v, t]) => `<button data-set="${name}" data-v="${v}" aria-pressed="${String(v) === String(value)}">${t}</button>`).join('')}</div>`;

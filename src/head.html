@@ -82,6 +82,7 @@ h1,h2,h3{margin:0;font-weight:400;text-wrap:balance}
 .entry.shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .tiles{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;padding-bottom:5px}
+.dock button{touch-action:none}
 .tile{aspect-ratio:1/1.05;max-width:100%;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink);font:clamp(24px,7.6vw,34px)/1 var(--serif);text-transform:uppercase;display:grid;place-items:center;padding:0 0 2px;
   box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s,opacity .15s,background .15s}
 .tile:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
