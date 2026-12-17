@@ -265,7 +265,7 @@ function renderDock() {
     <div class="tiles">${[...c.letters].map((ch, i) => `<button class="tile${typed.includes(i) ? ' used' : ''}" data-i="${i}" ${c.done ? 'disabled' : ''} aria-label="${ch}">${ch}</button>`).join('')}</div>
     <div class="acts">${c.done
       ? '<button class="btn ink wide" id="next">Next puzzle</button>'
-      : `<button class="btn sq" id="del" aria-label="Delete letter">${ICON.back}</button><button class="btn${hinting ? ' on' : ''}" id="hint" aria-label="${hinting ? 'Cancel hint' : 'Hint for one word'}" aria-pressed="${hinting}">${hinting ? 'Cancel' : ICON.hint + '1'}</button><button class="btn" id="hintall" aria-label="Hint for every word">${ICON.hint}All</button><button class="btn sq" id="shuf" aria-label="Shuffle letters">${ICON.shuf}</button><button class="btn ink" id="ent">Enter</button>`}</div>`;
+      : `<button class="btn sq" id="del" aria-label="Delete letter">${ICON.back}</button><button class="btn" id="hintall" aria-label="Hint for every word">${ICON.hint}All</button><button class="btn${hinting ? ' on' : ''}" id="hint" aria-label="${hinting ? 'Cancel hint' : 'Hint for one word'}" aria-pressed="${hinting}">${hinting ? 'Cancel' : ICON.hint + 'One'}</button><button class="btn sq" id="shuf" aria-label="Shuffle letters">${ICON.shuf}</button><button class="btn ink" id="ent">Enter</button>`}</div>`;
   renderEntry();
 }
 // Dock buttons fire on touch-down, not on click. A click needs the finger to go down and up on the same element

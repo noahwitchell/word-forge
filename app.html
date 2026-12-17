@@ -125,6 +125,7 @@ h1,h2,h3{margin:0;font-weight:400;text-wrap:balance}
 .big span{color:var(--soft);font-size:15px}
 .ver{font-size:11px;color:var(--faint);text-align:center;margin:0}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:350px){.acts{grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 40px minmax(0,1.1fr);gap:5px}.acts .btn{font-size:14px;gap:3px;padding:0 2px}.acts .btn svg{width:16px;height:16px}}
 @media (max-height:660px){.entry{height:44px;font-size:30px}.score{padding:10px 0 8px}.btn{min-height:44px}.sky{height:52px}}
 </style>
 <div id="app"></div>
@@ -397,7 +398,7 @@ function renderDock() {
     <div class="tiles">${[...c.letters].map((ch, i) => `<button class="tile${typed.includes(i) ? ' used' : ''}" data-i="${i}" ${c.done ? 'disabled' : ''} aria-label="${ch}">${ch}</button>`).join('')}</div>
     <div class="acts">${c.done
       ? '<button class="btn ink wide" id="next">Next puzzle</button>'
-      : `<button class="btn sq" id="del" aria-label="Delete letter">${ICON.back}</button><button class="btn${hinting ? ' on' : ''}" id="hint" aria-label="${hinting ? 'Cancel hint' : 'Hint for one word'}" aria-pressed="${hinting}">${hinting ? 'Cancel' : ICON.hint + '1'}</button><button class="btn" id="hintall" aria-label="Hint for every word">${ICON.hint}All</button><button class="btn sq" id="shuf" aria-label="Shuffle letters">${ICON.shuf}</button><button class="btn ink" id="ent">Enter</button>`}</div>`;
+      : `<button class="btn sq" id="del" aria-label="Delete letter">${ICON.back}</button><button class="btn" id="hintall" aria-label="Hint for every word">${ICON.hint}All</button><button class="btn${hinting ? ' on' : ''}" id="hint" aria-label="${hinting ? 'Cancel hint' : 'Hint for one word'}" aria-pressed="${hinting}">${hinting ? 'Cancel' : ICON.hint + 'One'}</button><button class="btn sq" id="shuf" aria-label="Shuffle letters">${ICON.shuf}</button><button class="btn ink" id="ent">Enter</button>`}</div>`;
   renderEntry();
 }
 // Dock buttons fire on touch-down, not on click. A click needs the finger to go down and up on the same element
@@ -444,7 +445,7 @@ function sheetHTML() {
       <div class="stat"><b>${st.perfect}</b><span>Perfect</span></div>
       <div class="stat"><b>${st.lastDaily !== null && st.lastDaily >= dayNum() - 1 ? st.streak : 0}</b><span>Daily streak</span></div></div></div>
     <button class="btn" id="s-close">Back to the puzzle</button>
-    <p class="ver">${SEEDS.length - RETIRED.size} puzzles · build a25adbc</p>`;
+    <p class="ver">${SEEDS.length - RETIRED.size} puzzles · build 40479e4</p>`;
 }
 function wireSheet() {
   const v = $app.querySelector('#veil');
