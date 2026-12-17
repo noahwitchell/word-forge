@@ -18,6 +18,7 @@ for i, w in enumerate(freq):
 words_in = lambda f: {w for l in open(f) if not l.startswith('#') for w in l.split()}
 block = words_in('src/blocklist.txt')
 notbank = words_in('src/notbank.txt')
+vulgar = words_in('src/vulgar.txt')
 
 full = sorted(w for w in enable if MINLEN <= len(w) <= MAXLEN and w not in block)
 common = sorted(w for w in full if rank.get(w, 1e9) < BANK_TOP and w not in notbank)
@@ -37,8 +38,19 @@ for w in common:
 seeds = sorted(set(seeds))            # anagram seeds collapse to one puzzle
 random.Random(7).shuffle(seeds)        # fixed order: puzzle #n is stable across builds
 
+# Vulgar words come out only AFTER the puzzle list is fixed: saved games store puzzle numbers, so the list must keep its
+# order and length. Puzzles that no longer hold up (no clean 7-letter word, or too few words) are retired, not removed.
+full = [w for w in full if w not in vulgar]
+common = [w for w in common if w not in vulgar]
+commonset = set(common)
+sevens = {''.join(sorted(w)) for w in common if len(w) == 7}
+def clean_bank(seed):
+    pool = Counter(seed)
+    return sum(fits(x, pool) for x in common)
+retired = [i for i, s in enumerate(seeds) if s not in sevens or clean_bank(s) < BANK_MIN - 2]
+
 extra = [w for w in full if w not in commonset]
-data = {'common': ' '.join(common), 'extra': ' '.join(extra), 'seeds': ' '.join(seeds)}
+data = {'retired': retired, 'common': ' '.join(common), 'extra': ' '.join(extra), 'seeds': ' '.join(seeds)}
 
 head = open('src/head.html', encoding='utf-8').read()
 js = open('src/app.js', encoding='utf-8').read().replace('/*@DATA@*/null', json.dumps(data, separators=(',', ':')))
@@ -48,7 +60,7 @@ build = hashlib.sha1(out0.encode() + icons).hexdigest()[:7]   # icon changes als
 out = out0.replace('__BUILD__', build)
 open('app.html', 'w', encoding='utf-8').write(out)
 open('_test.html', 'w', encoding='utf-8').write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n' + out)
-print('built app.html %d bytes | %d accepted, %d bank words, %d puzzles | build %s' % (len(out), len(full), len(common), len(seeds), build))
+print('built app.html %d bytes | %d accepted, %d bank words, %d puzzles | build %s' % (len(out), len(full), len(common), len(seeds) - len(retired), build))
 
 # ---- home-screen web app (serve /docs from any static host) ----
 os.makedirs('docs', exist_ok=True)

@@ -7,7 +7,8 @@
 - No repeats: every started puzzle goes in S.seen and is skipped until all are used (then a new round). Variety: a new pick shares ≤5 of 7 letters with the last 25. Daily = picked fresh once per day, stored in S.daily. Points 3→1, 4→2, 5→4, 6→7, 7→12; ranks by % of bank points. State in localStorage `wordhoard-v1`.
 - Testing: serve with `python3 -m http.server 8792` and open `_test.html`; drive with keydown events (letters, Enter, Backspace, space = shuffle).
 - Live: https://noahwitchell.github.io/word-forge/ (public repo noahwitchell/word-forge, Pages from main /docs, push = deploy; build.py bumps the sw.js CACHE automatically). _lists/ is gitignored.
-- Hints: Hint button (dock, between Delete and Shuffle) enters hint mode; tapping an unfound word reveals its next letter left to right (S.cur.hints[word] = count, S.cur.hintCount total); never the last letter. Hinted words show in Count only mode; results list hints used; "Perfect" stat only counts hint-free games.
+- Hints, two dock buttons (between Delete and Shuffle): bulb+1 (#hint) enters hint mode, tapping an unfound word reveals its next letter; bulb+All (#hintall) reveals the next letter of every unfound word at once. S.cur.hints[word] = count, S.cur.hintCount = total letters; never the last letter. Hinted words show in Count only mode; results list hints used; "Perfect" stat only counts hint-free games.
+- Vulgar words: src/vulgar.txt, never in the bank and not accepted. Filtered AFTER seeds are fixed so puzzle numbers stay stable for saved games; puzzles that no longer work go in DATA.retired and are never dealt. Never add vulgar words to blocklist.txt or notbank.txt (that reshuffles all puzzle numbers).
 
 ## Dark mode
 - Sun/moon button in the header (left of the menu). Until tapped, follows the phone's light/dark setting; after that `S.settings.theme` ('light'|'dark') sticks.

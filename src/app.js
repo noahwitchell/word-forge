@@ -4,6 +4,7 @@ const COMMON = DATA.common.split(' ');
 const COMMONSET = new Set(COMMON);
 const EXTRA = new Set(DATA.extra.split(' '));
 const SEEDS = DATA.seeds.split(' ');
+const RETIRED = new Set(DATA.retired);   // puzzle numbers no longer dealt (kept so saved numbers stay valid)
 const PTS = {3: 1, 4: 2, 5: 4, 6: 7, 7: 12};
 const RANKS = [['Warming up', 0], ['Good start', .08], ['Moving up', .18], ['Good', .3], ['Solid', .45], ['Great', .6], ['Amazing', .75], ['Genius', .88], ['Perfect', 1]];
 const KEY = 'wordhoard-v1';
@@ -54,7 +55,7 @@ function shared(a, b) { const m = count(a); let n = 0; for (const c of b) if (m[
 function pickFresh() {
   const seen = new Set(S.seen);
   let open = [];
-  for (let i = 0; i < SEEDS.length; i++) if (!seen.has(i)) open.push(i);
+  for (let i = 0; i < SEEDS.length; i++) if (!seen.has(i) && !RETIRED.has(i)) open.push(i);
   if (!open.length) { S.seen = S.seen.slice(-RECENT); S.round++; return pickFresh(); }   // every puzzle used: start a new round
   const recent = S.seen.slice(-RECENT).map(i => SEEDS[i]);
   open = shuffle(open);
@@ -62,7 +63,7 @@ function pickFresh() {
 }
 function todaysDaily() {
   const d = dayNum();
-  if (!(d in S.daily)) { S.daily = {[d]: pickFresh()}; save(); }   // chosen once per day, then fixed
+  if (!(d in S.daily) || (RETIRED.has(S.daily[d]) && !(S.cur && S.cur.idx === S.daily[d]))) { S.daily = {[d]: pickFresh()}; save(); }   // chosen once per day, then fixed
   return S.daily[d];
 }
 function newGame(idx, daily) {
@@ -87,6 +88,8 @@ function setup() {
   const bank = COMMON.filter(w => fits(w, pool));
   const total = bank.reduce((t, w) => t + PTS[w.length], 0);
   G = {bank, total, pool, set: new Set(bank)};
+  c.found = c.found.filter(w => G.set.has(w));      // drop words a later update took out of the lists
+  c.bonus = c.bonus.filter(w => EXTRA.has(w));
   typed = [];
 }
 const points = () => S.cur.found.reduce((t, w) => t + PTS[w.length], 0);
@@ -129,7 +132,8 @@ function enter() {
   renderDock(); shake(); say('Not in the word list', 'soft');
 }
 // ---------- hints ----------
-// Tap Hint, then tap any unfound word: its next letter (left to right) shows in the slot. The last letter is never given away.
+// Two buttons. Hint 1: tap it, then tap any unfound word to show its next letter (left to right).
+// Hint All: shows the next letter of every unfound word at once. The last letter of a word is never given away.
 const hintsOf = w => (S.cur.hints && S.cur.hints[w]) || 0;
 function toggleHint() {
   if (S.cur.done) return;
@@ -142,6 +146,17 @@ function reveal(w) {
   c.hints = c.hints || {}; c.hints[w] = n + 1; c.hintCount = (c.hintCount || 0) + 1;
   hinting = false; fresh = null; save(); render();
   const el = $app.querySelector(`.w[data-w="${w}"]`); if (el) { el.classList.add('new'); el.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }
+}
+function revealAll() {
+  const c = S.cur; if (c.done) return;
+  const open = G.bank.filter(w => !c.found.includes(w) && hintsOf(w) < w.length - 1);
+  hinting = false; typed = []; fresh = null; msg = null;
+  if (!open.length) { render(); say('Only last letters are left. You can do it', 'soft', 1800); return; }
+  c.hints = c.hints || {};
+  for (const w of open) c.hints[w] = hintsOf(w) + 1;
+  c.hintCount = (c.hintCount || 0) + open.length;
+  save(); render();
+  say('Next letter shown for ' + open.length + ' word' + (open.length > 1 ? 's' : ''), 'gold', 1600);
 }
 function typeLetter(ch) {
   const c = S.cur; if (c.done) return;
@@ -250,13 +265,13 @@ function renderDock() {
     <div class="tiles">${[...c.letters].map((ch, i) => `<button class="tile${typed.includes(i) ? ' used' : ''}" data-i="${i}" ${c.done ? 'disabled' : ''} aria-label="${ch}">${ch}</button>`).join('')}</div>
     <div class="acts">${c.done
       ? '<button class="btn ink wide" id="next">Next puzzle</button>'
-      : `<button class="btn sq" id="del" aria-label="Delete letter">${ICON.back}</button><button class="btn${hinting ? ' on' : ''}" id="hint" aria-pressed="${hinting}">${ICON.hint}${hinting ? 'Cancel' : 'Hint'}</button><button class="btn sq" id="shuf" aria-label="Shuffle letters">${ICON.shuf}</button><button class="btn ink" id="ent">Enter</button>`}</div>`;
+      : `<button class="btn sq" id="del" aria-label="Delete letter">${ICON.back}</button><button class="btn${hinting ? ' on' : ''}" id="hint" aria-label="${hinting ? 'Cancel hint' : 'Hint for one word'}" aria-pressed="${hinting}">${hinting ? 'Cancel' : ICON.hint + '1'}</button><button class="btn" id="hintall" aria-label="Hint for every word">${ICON.hint}All</button><button class="btn sq" id="shuf" aria-label="Shuffle letters">${ICON.shuf}</button><button class="btn ink" id="ent">Enter</button>`}</div>`;
   renderEntry();
 }
 // Dock buttons fire on touch-down, not on click. A click needs the finger to go down and up on the same element
 // without drifting, and the old dock was rebuilt on every tap, so quick taps got swallowed. One listener on #app
 // survives every re-render. Keyboard activation (Enter/Space on a focused button) still comes through as a click.
-const DOCK = {del: () => back(), shuf: () => doShuffle(), hint: () => toggleHint(), ent: () => enter(), next: () => nextGame()};
+const DOCK = {del: () => back(), shuf: () => doShuffle(), hint: () => toggleHint(), hintall: () => revealAll(), ent: () => enter(), next: () => nextGame()};
 function dockAct(b) { if (b.classList.contains('tile')) tap(+b.dataset.i); else if (DOCK[b.id]) DOCK[b.id](); }
 $app.addEventListener('pointerdown', e => {
   if (e.button > 0 || sheet) return;
@@ -297,7 +312,7 @@ function sheetHTML() {
       <div class="stat"><b>${st.perfect}</b><span>Perfect</span></div>
       <div class="stat"><b>${st.lastDaily !== null && st.lastDaily >= dayNum() - 1 ? st.streak : 0}</b><span>Daily streak</span></div></div></div>
     <button class="btn" id="s-close">Back to the puzzle</button>
-    <p class="ver">${SEEDS.length} puzzles · build __BUILD__</p>`;
+    <p class="ver">${SEEDS.length - RETIRED.size} puzzles · build __BUILD__</p>`;
 }
 function wireSheet() {
   const v = $app.querySelector('#veil');
@@ -328,5 +343,5 @@ addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', () => { lastTick = Date.now(); if (document.hidden) save(); });
 
 // ---------- boot ----------
-if (S.cur && SEEDS[S.cur.idx] === [...S.cur.letters].sort().join('')) { setup(); render(); if (S.cur.done) { sheet = null; render(); } }
+if (S.cur && SEEDS[S.cur.idx] === [...S.cur.letters].sort().join('')) { setup(); render(); if (!S.cur.done && S.cur.found.length === G.bank.length) finish(); }
 else nextGame();
